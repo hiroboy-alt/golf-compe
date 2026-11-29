@@ -46,8 +46,8 @@ export default function EntryPage() {
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
 
-  const DEADLINE = new Date("2026-05-13T23:59:59+09:00");
-  const isPastDeadline = new Date() > DEADLINE;
+  const ENTRY_OPEN = false; // 令和9年3月頃に申込開始予定
+  const isPastDeadline = !ENTRY_OPEN;
 
   const update = (field: keyof FormData, value: string) =>
     setForm((prev) => ({ ...prev, [field]: value }));
@@ -106,8 +106,9 @@ export default function EntryPage() {
   if (isPastDeadline) {
     return (
       <div className="max-w-2xl mx-auto px-4 py-16 text-center">
-        <h1 className="text-2xl font-bold mb-4">参加申込は締め切りました</h1>
-        <p className="text-gray-600 mb-6">申込締切日（5月13日）を過ぎたため、受付を終了しました。</p>
+        <h1 className="text-2xl font-bold mb-4">参加申込の受付準備中</h1>
+        <p className="text-gray-600 mb-2">詳細確定後、申込を開始します。</p>
+        <p className="text-gray-500 text-sm mb-6">令和9年3月頃 申込開始予定</p>
         <Link href="/" className="text-blue-600 hover:underline">トップページに戻る</Link>
       </div>
     );
