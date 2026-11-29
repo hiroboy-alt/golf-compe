@@ -5,27 +5,35 @@ export async function POST(request: Request) {
   try {
     const body = await request.json();
 
-    const { school, participation, caddy_preference, name, graduation_number, address, birth_date, phone, requests, prize_donation, companions } = body;
+    const {
+      school,
+      graduation_number,
+      name,
+      birth_date,
+      phone,
+      email,
+      companion_count,
+      caddy_preference,
+      prize_donation,
+      prize_item,
+      companions,
+    } = body;
 
-    if (!school || !participation || !name?.trim() || !phone?.trim()) {
+    if (!school || !name?.trim() || !phone?.trim() || !email?.trim() || !caddy_preference) {
       return NextResponse.json({ error: "必須項目が入力されていません。" }, { status: 400 });
-    }
-
-    if (participation === "参加" && !caddy_preference) {
-      return NextResponse.json({ error: "キャディー付/セルフを選択してください。" }, { status: 400 });
     }
 
     const { error } = await supabase.from("entries").insert({
       school,
-      participation,
-      caddy_preference: participation === "参加" ? caddy_preference : null,
+      graduation_number: graduation_number || null,
       name: name.trim(),
-      graduation_number,
-      address,
-      birth_date,
+      birth_date: birth_date || null,
       phone: phone.trim(),
-      requests,
+      email: email.trim(),
+      companion_count: parseInt(companion_count || "0", 10),
+      caddy_preference,
       prize_donation,
+      prize_item: prize_donation === "有" ? prize_item : null,
       companions: companions && companions.length > 0 ? JSON.stringify(companions) : null,
     });
 
