@@ -25,6 +25,21 @@ type FormData = {
   prize_item: string;
 };
 
+function calcGraduationNumber(birthDate: string, school: string): string {
+  if (!birthDate || !school) return "";
+  const d = new Date(birthDate);
+  if (isNaN(d.getTime())) return "";
+  const y = d.getFullYear();
+  const m = d.getMonth() + 1;
+  const day = d.getDate();
+  // 4月2日以降がその年度の学年起点
+  const academicYear = m > 4 || (m === 4 && day >= 2) ? y : y - 1;
+  const n = school === "三高"
+    ? 29 + (academicYear - 1975)
+    : 41 + (academicYear - 1970);
+  return n > 0 ? String(n) : "";
+}
+
 const initialForm: FormData = {
   school: "",
   graduation_number: "",
@@ -62,22 +77,38 @@ export default function EntryPage() {
   const ENTRY_OPEN = false; // 令和9年3月頃に申込開始予定
 
   const update = (field: keyof FormData, value: string) => {
+    if (field === "companion_count") {
+      const n = parseInt(value, 10);
+      setCompanions((prev) => {
+        const arr = [...prev];
+        while (arr.length < n) arr.push(emptyCompanion());
+        return arr.slice(0, n);
+      });
+    }
     setForm((prev) => {
       const next = { ...prev, [field]: value };
-      if (field === "companion_count") {
-        const n = parseInt(value, 10);
-        setCompanions((prev) => {
-          const arr = [...prev];
-          while (arr.length < n) arr.push(emptyCompanion());
-          return arr.slice(0, n);
-        });
+      if (field === "school" || field === "birth_date") {
+        next.graduation_number = calcGraduationNumber(
+          field === "birth_date" ? value : prev.birth_date,
+          field === "school" ? value : prev.school,
+        );
       }
       return next;
     });
   };
 
   const updateCompanion = (idx: number, field: keyof Companion, value: string) =>
-    setCompanions((prev) => prev.map((c, i) => (i === idx ? { ...c, [field]: value } : c)));
+    setCompanions((prev) => prev.map((c, i) => {
+      if (i !== idx) return c;
+      const updated = { ...c, [field]: value };
+      if (field === "school" || field === "birth_date") {
+        updated.graduation_number = calcGraduationNumber(
+          field === "birth_date" ? value : c.birth_date,
+          field === "school" ? value : c.school,
+        );
+      }
+      return updated;
+    }));
 
   const validate = (): string | null => {
     if (!form.school) return "高校を選択してください。";
@@ -218,16 +249,13 @@ export default function EntryPage() {
           </div>
         </fieldset>
 
-        {/* ② 何回生 */}
+        {/* ② 何回生（生年月日と高校から自動計算） */}
         <div>
           <label className="block font-bold text-sm mb-1">② 何回生</label>
-          <div className="flex items-center gap-2">
-            <input type="text" value={form.graduation_number}
-              onChange={(e) => update("graduation_number", e.target.value)}
-              className="w-24 border border-gray-300 rounded px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[var(--primary)]"
-              placeholder="41" />
-            <span className="text-sm">回</span>
-          </div>
+          {form.graduation_number
+            ? <p className="text-base font-bold text-[var(--primary)]">{form.graduation_number}回生</p>
+            : <p className="text-sm text-gray-400">高校と生年月日を入力すると自動計算されます</p>
+          }
         </div>
 
         {/* ③ 氏名 */}
@@ -297,13 +325,10 @@ export default function EntryPage() {
 
             <div>
               <label className="block text-xs font-bold mb-1">② 何回生</label>
-              <div className="flex items-center gap-2">
-                <input type="text" value={c.graduation_number}
-                  onChange={(e) => updateCompanion(i, "graduation_number", e.target.value)}
-                  className="w-24 border border-gray-300 rounded px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[var(--primary)]"
-                  placeholder="41" />
-                <span className="text-sm">回</span>
-              </div>
+              {c.graduation_number
+                ? <p className="text-sm font-bold text-[var(--primary)]">{c.graduation_number}回生</p>
+                : <p className="text-xs text-gray-400">高校と生年月日を入力すると自動計算されます</p>
+              }
             </div>
 
             <div>
